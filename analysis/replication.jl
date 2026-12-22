@@ -69,6 +69,10 @@ SCC_E_waterfall_df = @filter(SCC_decomposition_df, γ == 1.)
 waterfall_plot = plot_SCC_E_waterfall(SCC_E_waterfall_df)
 waterfall_plot |> save("outputs/figures/SCC_E_waterfall.svg")
 
+# %% Plot waterfall alternative decompositions
+panel_waterfall_plot = plot_SCC_E_waterfall_panel(SCC_E_waterfall_df)
+panel_waterfall_plot |> save("outputs/figures/SCC_E_waterfall_panel.svg")
+
 # ----- Calculate interaction effect -----
 # %% Get data
 country_interaction_df = get_SCC_interaction(η, θ, α, [0.0, 1.0], ρ)

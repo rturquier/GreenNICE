@@ -84,6 +84,9 @@ function get_model_data(mm::MarginalModel, pulse_year::Int)::DataFrame
             E_equal = E_equal * 10^3,
             l = l * 10^3,
         )
+        @mutate(
+            c_across_equal_within_differences = c_across_equal * c / c_within_equal, # Equal global consumption * within-country inequality shares.
+        )
     end
 
     return clean_df
@@ -145,8 +148,10 @@ end
 function prepare_df_for_SCC(df::DataFrame, η::Real, θ::Real, α::Real)::DataFrame
     prepared_df = @eval @chain $df begin
         @mutate(
+            #A  actual c, actual E (benchmark)
             ∂_cW = marginal_welfare_of_consumption(c, E, l, $η, $θ, $α),
             ∂_EW = marginal_welfare_of_environment(c, E, l, $η, $θ, $α),
+            #B  within country equality, cross-country inequality, actual E
             ∂_cW_within_equal = marginal_welfare_of_consumption(c_within_equal,
                                                                 E,
                                                                 l,
@@ -159,30 +164,93 @@ function prepare_df_for_SCC(df::DataFrame, η::Real, θ::Real, α::Real)::DataFr
                                                                 $η,
                                                                 $θ,
                                                                 $α),
-            ∂_cW_across_equal = marginal_welfare_of_consumption(c_across_equal,
+            #C within country equality, cross-country equality, actual E
+            ∂_cW_within_across_equal = marginal_welfare_of_consumption(c_across_equal,
                                                                 E,
                                                                 l,
                                                                 $η,
                                                                 $θ,
                                                                 $α),
-            ∂_EW_across_equal = marginal_welfare_of_environment(c_across_equal,
+            ∂_EW_within_across_equal = marginal_welfare_of_environment(c_across_equal,
                                                                 E,
                                                                 l,
                                                                 $η,
                                                                 $θ,
                                                                 $α),
-            ∂_cW_E_equal = marginal_welfare_of_consumption(c_across_equal,
+            #D within country equality, cross-country equality, equal E
+            ∂_cW_within_across_E_equal = marginal_welfare_of_consumption(c_across_equal,
                                                             E_equal,
                                                             l,
                                                             $η,
                                                             $θ,
                                                             $α),
-            ∂_EW_E_equal = marginal_welfare_of_environment(c_across_equal,
+            ∂_EW_within_across_E_equal = marginal_welfare_of_environment(c_across_equal,
                                                             E_equal,
                                                             l,
                                                             $η,
                                                             $θ,
                                                             $α),
+            #E within-country equality, cross-country inequality, equal E
+            ∂_cW_within_E_equal = marginal_welfare_of_consumption(
+                                                            c_within_equal,
+                                                            E_equal,
+                                                            l,
+                                                            $η,
+                                                            $θ,
+                                                            $α),
+            ∂_EW_within_E_equal = marginal_welfare_of_environment(
+                                                            c_within_equal,
+                                                            E_equal,
+                                                            l,
+                                                            $η,
+                                                            $θ,
+                                                            $α),
+            #F within-country inequality, cross-country equality, equal E
+            ∂_cW_across_E_equal = marginal_welfare_of_consumption(
+                                                            c_across_equal_within_differences,
+                                                            E_equal,
+                                                            l,
+                                                            $η,
+                                                            $θ,
+                                                            $α),
+            ∂_EW_across_E_equal = marginal_welfare_of_environment(
+                                                            c_across_equal_within_differences,
+                                                            E_equal,
+                                                            l,
+                                                            $η,
+                                                            $θ,
+                                                            $α),
+            #G within-country inequality, cross-country equality, actual inequal E
+            ∂_cW_across_equal = marginal_welfare_of_consumption(
+                                                            c_across_equal_within_differences,
+                                                            E,
+                                                            l,
+                                                            $η,
+                                                            $θ,
+                                                            $α),
+            ∂_EW_across_equal = marginal_welfare_of_environment(
+                                                            c_across_equal_within_differences,
+                                                            E,
+                                                            l,
+                                                            $η,
+                                                            $θ,
+                                                            $α),
+            #H within-country inequality, cross-country inequality, equal E
+            ∂_cW_E_equal = marginal_welfare_of_consumption(
+                                                            c,
+                                                            E_equal,
+                                                            l,
+                                                            $η,
+                                                            $θ,
+                                                            $α),
+            ∂_EW_E_equal = marginal_welfare_of_environment(
+                                                            c,
+                                                            E_equal,
+                                                            l,
+                                                            $η,
+                                                            $θ,
+                                                            $α),
+
         )
     end
     return prepared_df

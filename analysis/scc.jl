@@ -682,6 +682,194 @@ function plot_SCC_E_waterfall(df::DataFrame)::VegaLite.VLSpec
     return plot
 end
 
+function build_SCC_E_waterfall_panel(
+    panel_number::Int,
+    v_base::Float64,
+    v_after_first::Float64,
+    v_after_second::Float64,
+    v_total::Float64,
+    dim_labels::Vector{String},
+)::VegaLite.VLSpec
+
+    color_lookup = Dict(
+        "E endowment inequality"    => "#4A7C59",
+        "Cross-country inequality"  => "#3A6B9C",
+        "Within-country inequality" => "#C4842A",
+    )
+    color_range = [color_lookup[l] for l in dim_labels]
+
+    label_order = ["No Inequality", dim_labels[1], dim_labels[2], dim_labels[3], "Total"]
+
+    bar_df = DataFrame(
+        label     = label_order,
+        order     = 1:5,
+        bar_start = [0.0, v_base, v_after_first, v_after_second, 0.0],
+        bar_end   = [v_base, v_after_first, v_after_second, v_total, v_total],
+        bar_type  = ["base", "increment", "increment", "increment", "total"],
+        bar_value = [v_base, v_after_first - v_base, v_after_second - v_after_first,
+                     v_total - v_after_second, v_total],
+        dim_type  = ["", dim_labels[1], dim_labels[2], dim_labels[3], ""],
+    )
+    bar_df.label_y   = (bar_df.bar_start .+ bar_df.bar_end) ./ 2
+    bar_df.value_str = [
+        r.bar_type == "total" ?
+            string(round(r.bar_value, digits = 2)) :
+            string(round(Int, r.bar_value / v_total * 100)) * "%"
+        for r in eachrow(bar_df)
+    ]
+
+    base_total_df  = bar_df[bar_df.bar_type .!= "increment", :]
+    increment_df   = bar_df[bar_df.bar_type .== "increment", :]
+    non_total_df   = bar_df[bar_df.bar_type .!= "total",     :]
+    total_label_df = bar_df[bar_df.bar_type .== "total",     :]
+
+    connector_df = DataFrame(
+        from_label = label_order[1:4],
+        from_order = [1, 2, 3, 4],
+        to_label   = label_order[2:5],
+        to_order   = [2, 3, 4, 5],
+        y_val      = [v_base, v_after_first, v_after_second, v_total],
+    )
+
+    @vlplot(
+        title  = string(panel_number),
+        width  = 280,
+        height = 200,
+        config = {
+            view       = {stroke = "transparent"},
+            background = "white",
+            font       = "sans-serif",
+            axis       = {
+                gridColor     = "#e8e8e8",
+                gridWidth     = 0.8,
+                domainColor   = "#cccccc",
+                tickColor     = "#cccccc",
+                labelColor    = "#444444",
+                titleColor    = "#444444",
+                labelFontSize = 11,
+                titleFontSize = 11,
+            }
+        }
+    ) +
+    @vlplot(
+        data  = base_total_df,
+        mark  = {type = :bar, cornerRadiusEnd = 3},
+        x     = {field = :label, type = "nominal",
+                 scale = {domain = label_order},
+                 axis  = {title = "", labelAngle = 0, labelLimit = 220,
+                          domain = false, ticks = false, labelPadding = 8,
+                          labelExpr = "datum.label == 'No Inequality' || datum.label == 'Total' ? datum.label : ''"}},
+        y     = {field = :bar_start, type = "quantitative",
+                 title = "\$ per ton CO₂", scale = {zero = true},
+                 axis  = {domain = false, tickCount = 4, grid = true}},
+        y2    = {field = :bar_end},
+        color = {value = "#8B4A6E"}
+    ) +
+    @vlplot(
+        data  = increment_df,
+        mark  = {type = :bar, cornerRadiusEnd = 3},
+        x     = {field = :label, type = "nominal",
+                 scale = {domain = label_order},
+                 axis  = {title = "", labelAngle = 0, labelLimit = 220,
+                          domain = false, ticks = false, labelPadding = 8,
+                          labelExpr = "datum.label == 'No Inequality' || datum.label == 'Total' ? datum.label : ''"}},
+        y     = {field = :bar_start, type = "quantitative",
+                 title = "\$ per ton CO₂", scale = {zero = true},
+                 axis  = {domain = false, tickCount = 4, grid = true}},
+        y2    = {field = :bar_end},
+        color = {
+            field  = :dim_type,
+            type   = "nominal",
+            scale  = {domain = dim_labels, range = color_range},
+            legend = nothing
+        }
+    ) +
+    @vlplot(
+        data  = non_total_df,
+        mark  = {type = :text, color = :white, fontSize = 10, dy = 0},
+        x     = {field = :label,     type = "nominal"},
+        y     = {field = :label_y,   type = "quantitative"},
+        text  = {field = :value_str, type = "nominal"}
+    ) +
+    @vlplot(
+        data  = total_label_df,
+        mark  = {type = :text, color = :white, fontWeight = :bold, fontSize = 10, dy = 0},
+        x     = {field = :label,     type = "nominal"},
+        y     = {field = :label_y,   type = "quantitative"},
+        text  = {field = :value_str, type = "nominal"}
+    ) +
+    @vlplot(
+        data  = connector_df,
+        mark  = {type = :rule, strokeDash = [4, 4], color = "#333333", strokeWidth = 1.2},
+        x     = {field = :from_label, type = "nominal", bandPosition = 1},
+        x2    = {field = :to_label,   type = "nominal", bandPosition = 0},
+        y     = {field = :y_val, type = "quantitative"}
+    )
+end
+
+function plot_SCC_E_waterfall_panel(df::DataFrame)::VegaLite.VLSpec
+
+    v000 = df.present_cost_of_damages_to_E_within_across_E_equal[1]
+    v100 = df.present_cost_of_damages_to_E_within_across_equal[1]
+    v010 = df.present_cost_of_damages_to_E_within_E_equal[1]
+    v001 = df.present_cost_of_damages_to_E_across_E_equal[1]
+    v110 = df.present_cost_of_damages_to_E_within_equal[1]
+    v101 = df.present_cost_of_damages_to_E_across_equal[1]
+    v011 = df.present_cost_of_damages_to_E_E_equal[1]
+    v111 = df.present_cost_of_damages_to_E[1]
+
+    E = "E endowment inequality"
+    A = "Cross-country inequality"
+    W = "Within-country inequality"
+
+    p1 = build_SCC_E_waterfall_panel(1, v000, v100, v110, v111, [E, A, W])
+    p2 = build_SCC_E_waterfall_panel(2, v000, v100, v101, v111, [E, W, A])
+    p3 = build_SCC_E_waterfall_panel(3, v000, v010, v110, v111, [A, E, W])
+    p4 = build_SCC_E_waterfall_panel(4, v000, v010, v011, v111, [A, W, E])
+    p5 = build_SCC_E_waterfall_panel(5, v000, v001, v101, v111, [W, E, A])
+    p6 = build_SCC_E_waterfall_panel(6, v000, v001, v011, v111, [W, A, E])
+
+    row1 = [p1 p2 p3]
+    row2 = [p4 p5 p6]
+    grid = [row1; row2]
+
+    leg_df = DataFrame(
+        label = [E,     A,     W    ],
+        color = [E,     A,     W    ],
+        sq_x  = [165.0, 425.0, 685.0],
+        tx_x  = [177.0, 437.0, 697.0],
+    )
+
+    legend_strip = @vlplot(
+        width  = 860,
+        height = 30,
+        config = {view = {stroke = nothing}, background = "white"},
+    ) +
+    @vlplot(
+        data  = leg_df,
+        mark  = {type = :square, size = 90},
+        x     = {field = :sq_x, type = "quantitative",
+                 scale = {domain = [0.0, 860.0]}, axis = nothing},
+        y     = {value = 15},
+        color = {
+            field  = :color,
+            type   = "nominal",
+            scale  = {domain = [E, A, W], range = ["#4A7C59", "#3A6B9C", "#C4842A"]},
+            legend = nothing
+        }
+    ) +
+    @vlplot(
+        data  = leg_df,
+        mark  = {type = :text, fontSize = 11, align = "left",
+                 baseline = "middle", color = "#444444"},
+        x     = {field = :tx_x, type = "quantitative",
+                 scale = {domain = [0.0, 860.0]}, axis = nothing},
+        y     = {value = 15},
+        text  = {field = :label, type = "nominal"}
+    )
+
+    return [grid; legend_strip]
+end
 
 
 function prepare_heatmap_df(heatmap_simulations_df)

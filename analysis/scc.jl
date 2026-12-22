@@ -302,33 +302,82 @@ function apply_SCC_decomposition_formula(
         @filter(E > 0)
         @summarize(
             t = unique(t),
+            #A  actual c, actual E (benchmark)
             welfare_loss_c = sum(∂_cW * marginal_damage_to_c),
             welfare_loss_E = sum(∂_EW * marginal_damage_to_E),
+            #B  within-country equality, cross-country inequality, actual E
             welfare_loss_c_within_equal = sum(∂_cW_within_equal * marginal_damage_to_c),
             welfare_loss_E_within_equal = sum(∂_EW_within_equal * marginal_damage_to_E),
+            #C  within-country equality, cross-country equality, actual E
+            welfare_loss_c_within_across_equal = sum(∂_cW_within_across_equal *
+                                                    marginal_damage_to_c),
+            welfare_loss_E_within_across_equal = sum(∂_EW_within_across_equal *
+                                                    marginal_damage_to_E),
+            #D  within-country equality, cross-country equality, equal E
+            welfare_loss_c_within_across_E_equal = sum(∂_cW_within_across_E_equal *
+                                                        marginal_damage_to_c),
+            welfare_loss_E_within_across_E_equal = sum(∂_EW_within_across_E_equal *
+                                                        marginal_damage_to_E),
+            #E  within-country equality, cross-country inequality, equal E
+            welfare_loss_c_within_E_equal = sum(∂_cW_within_E_equal * marginal_damage_to_c),
+            welfare_loss_E_within_E_equal = sum(∂_EW_within_E_equal * marginal_damage_to_E),
+            #F  within-country inequality, cross-country equality, equal E
+            welfare_loss_c_across_E_equal = sum(∂_cW_across_E_equal * marginal_damage_to_c),
+            welfare_loss_E_across_E_equal = sum(∂_EW_across_E_equal * marginal_damage_to_E),
+            #G  within-country inequality, cross-country equality, actual E
             welfare_loss_c_across_equal = sum(∂_cW_across_equal * marginal_damage_to_c),
             welfare_loss_E_across_equal = sum(∂_EW_across_equal * marginal_damage_to_E),
+            #H  within-country inequality, cross-country inequality, equal E
             welfare_loss_c_E_equal = sum(∂_cW_E_equal * marginal_damage_to_c),
-            welfare_loss_E_E_equal = sum(∂_EW_E_equal * marginal_damage_to_E)
+            welfare_loss_E_E_equal = sum(∂_EW_E_equal * marginal_damage_to_E),
         )
         @filter(t >= 0)
         @summarize(
+            #A  actual c, actual E (benchmark)
             present_cost_of_damages_to_c = 1 / $reference_marginal_utility
                                            * sum($β^t * welfare_loss_c),
             present_cost_of_damages_to_E = 1 / $reference_marginal_utility
                                            * sum($β^t * welfare_loss_E),
+            #B  within-country equality, cross-country inequality, actual E
             present_cost_of_damages_to_c_within_equal = 1 / $reference_marginal_utility
                                             * sum($β^t * welfare_loss_c_within_equal),
             present_cost_of_damages_to_E_within_equal = 1 / $reference_marginal_utility
                                             * sum($β^t * welfare_loss_E_within_equal),
+            #C  within-country equality, cross-country equality, actual E
+            present_cost_of_damages_to_c_within_across_equal = 1 /
+                                            $reference_marginal_utility
+                                            * sum($β^t * welfare_loss_c_within_across_equal),
+            present_cost_of_damages_to_E_within_across_equal = 1 /
+                                            $reference_marginal_utility
+                                            * sum($β^t * welfare_loss_E_within_across_equal),
+            #D  within-country equality, cross-country equality, equal E
+            present_cost_of_damages_to_c_within_across_E_equal = 1 /
+                                            $reference_marginal_utility
+                                            * sum($β^t *
+                                                    welfare_loss_c_within_across_E_equal),
+            present_cost_of_damages_to_E_within_across_E_equal = 1 / $reference_marginal_utility
+                                            * sum($β^t *
+                                                    welfare_loss_E_within_across_E_equal),
+            #E  within-country equality, cross-country inequality, equal E
+            present_cost_of_damages_to_c_within_E_equal = 1 / $reference_marginal_utility
+                                           * sum($β^t * welfare_loss_c_within_E_equal),
+            present_cost_of_damages_to_E_within_E_equal = 1 / $reference_marginal_utility
+                                           * sum($β^t * welfare_loss_E_within_E_equal),
+            #F  within-country inequality, cross-country equality, equal E
+            present_cost_of_damages_to_c_across_E_equal = 1 / $reference_marginal_utility
+                                           * sum($β^t * welfare_loss_c_across_E_equal),
+            present_cost_of_damages_to_E_across_E_equal = 1 / $reference_marginal_utility
+                                           * sum($β^t * welfare_loss_E_across_E_equal),
+            #G  within-country inequality, cross-country equality, actual E
             present_cost_of_damages_to_c_across_equal = 1 / $reference_marginal_utility
-                                            * sum($β^t * welfare_loss_c_across_equal),
+                                           * sum($β^t * welfare_loss_c_across_equal),
             present_cost_of_damages_to_E_across_equal = 1 / $reference_marginal_utility
-                                            * sum($β^t * welfare_loss_E_across_equal),
+                                           * sum($β^t * welfare_loss_E_across_equal),
+            #H  within-country inequality, cross-country inequality, equal E
             present_cost_of_damages_to_c_E_equal = 1 / $reference_marginal_utility
-                                            * sum($β^t * welfare_loss_c_E_equal),
+                                           * sum($β^t * welfare_loss_c_E_equal),
             present_cost_of_damages_to_E_E_equal = 1 / $reference_marginal_utility
-                                            * sum($β^t * welfare_loss_E_E_equal),
+                                           * sum($β^t * welfare_loss_E_E_equal),
         )
     end
     return SCC_df

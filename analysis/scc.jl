@@ -521,8 +521,8 @@ end
 
 function plot_SCC_E_waterfall(df::DataFrame)::VegaLite.VLSpec
 
-    E_equal = df.present_cost_of_damages_to_E_E_equal[1]
-    E_across_equal = df.present_cost_of_damages_to_E_across_equal[1]
+    E_within_across_E_equal = df.present_cost_of_damages_to_E_within_across_E_equal[1]
+    E_within_across_equal   = df.present_cost_of_damages_to_E_within_across_equal[1]
     E_within_equal = df.present_cost_of_damages_to_E_within_equal[1]
     E_total = df.present_cost_of_damages_to_E[1]
 
@@ -537,16 +537,20 @@ function plot_SCC_E_waterfall(df::DataFrame)::VegaLite.VLSpec
     bar_df = DataFrame(
         label = label_order,
         order = 1:5,
-        bar_start = [0.0, E_equal, E_across_equal, E_within_equal, 0.0],
-        bar_end = [E_equal, E_across_equal, E_within_equal, E_total, E_total],
+        bar_start = [0.0, E_within_across_E_equal, E_within_across_equal, E_within_equal, 0.0],
+        bar_end = [E_within_across_E_equal,
+                    E_within_across_equal,
+                    E_within_equal,
+                    E_total,
+                    E_total],
         bar_type  = ["base", "increment", "increment", "increment", "total"],
-        bar_value = [
-            E_equal,
-            E_across_equal - E_equal,
-            E_within_equal - E_across_equal,
-            E_total - E_within_equal,
+        bar_value   = [
+            E_within_across_E_equal,
+            E_within_across_equal   - E_within_across_E_equal,
+            E_within_equal          - E_within_across_equal,
+            E_total                 - E_within_equal,
             E_total
-        ]
+        ],
     )
     bar_df.label_y = (bar_df.bar_start .+ bar_df.bar_end) ./ 2
     bar_df.value_str = [
@@ -571,7 +575,7 @@ function plot_SCC_E_waterfall(df::DataFrame)::VegaLite.VLSpec
         from_order = [1, 2, 3, 4],
         to_label = label_order[2:5],
         to_order = [2, 3, 4, 5],
-        y_val = [E_equal, E_across_equal, E_within_equal, E_total]
+        y_val = [E_within_across_E_equal, E_within_across_equal, E_within_equal, E_total]
     )
 
     plot = @vlplot(
@@ -677,6 +681,8 @@ function plot_SCC_E_waterfall(df::DataFrame)::VegaLite.VLSpec
 
     return plot
 end
+
+
 
 function prepare_heatmap_df(heatmap_simulations_df)
     heatmap_df_γ0 = @chain heatmap_simulations_df begin

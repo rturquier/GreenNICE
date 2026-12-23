@@ -72,6 +72,10 @@ waterfall_plot |> save("outputs/figures/SCC_E_waterfall.svg")
 # %% Plot waterfall alternative decompositions
 panel_waterfall_plot = plot_SCC_E_waterfall_panel(SCC_E_waterfall_df)
 panel_waterfall_plot |> save("outputs/figures/SCC_E_waterfall_panel.svg")
+# Check value of SCC_E after adding cross-country inequality only (panel 4)
+SCC_E_crosscountry_inequality =
+                    SCC_E_waterfall_df.present_cost_of_damages_to_E_within_E_equal[1] -
+                    SCC_E_waterfall_df.present_cost_of_damages_to_E_within_across_E_equal[1]
 
 # ----- Calculate interaction effect -----
 # %% Get data
